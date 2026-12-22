@@ -178,3 +178,8 @@ suit volontairement les règles de [l'échelle de qualité](custom_components/ci
 le label officiel est réservé aux intégrations du cœur.
 
 Version : `manifest.json`, `CHANGELOG.md` et tag `vX.Y.Z` doivent concorder.
+
+## Licence
+
+Copyright (C) 2026 Nico87LBS. Cette intégration, y compris sa copie de l'interface web, est distribuée sous
+[licence GPL 3.0](LICENSE) uniquement, sans garantie. Cinema est un logiciel distinct, que cette licence ne couvre pas.

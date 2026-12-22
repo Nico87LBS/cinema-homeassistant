@@ -10,3 +10,4 @@ Première version. Demande Cinema 2.0 et Home Assistant 2026.12 ou plus récent.
 - Actions pour les automatisations et boutons des notifications.
 - Réparations : anciennes entités, ancien paquet YAML, analyse périmée, liste en erreur.
 - Diagnostic sans donnée personnelle ; français et anglais.
+- Licence GPL 3.0.

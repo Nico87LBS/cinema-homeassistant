@@ -1,6 +1,9 @@
 {
   "domain": "cinema",
   "name": "Cinema",
+  "categories": [
+    "media_entertainment.tv_streaming"
+  ],
   "codeowners": [
     "@Nico87LBS"
   ],
