@@ -1,0 +1,274 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Cinema",
+        "description": "On the server that runs Cinema, create the token with `cinema api jeton --apply`, then restart the service with `cinema notifications restart`.",
+        "data": {
+          "url": "Address",
+          "token": "Token"
+        },
+        "data_description": {
+          "url": "Address and port of the Cinema service, for example http://192.168.1.10:8790.",
+          "token": "Shown once by `cinema api jeton --apply`."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the connection",
+        "description": "Enter the new address of the same Cinema installation, and its token.",
+        "data": {
+          "url": "Address",
+          "token": "Token"
+        },
+        "data_description": {
+          "url": "Address and port of the Cinema service.",
+          "token": "Shown once by `cinema api jeton --apply`."
+        }
+      },
+      "reauth_confirm": {
+        "title": "New token needed",
+        "description": "Cinema refused the stored token. Create a new one with `cinema --oui api jeton --apply`.",
+        "data": {
+          "token": "Token"
+        },
+        "data_description": {
+          "token": "Shown once when it is created."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cinema cannot be reached at this address.",
+      "invalid_auth": "Cinema refused this token.",
+      "invalid_url": "Enter an address such as http://192.168.1.10:8790.",
+      "api_disabled": "The service answers, but its API is off. Run `cinema api jeton --apply`, then restart the service.",
+      "unsupported_version": "This version of Cinema does not match this integration. Update both.",
+      "unknown": "Unexpected answer from Cinema. See the log."
+    },
+    "abort": {
+      "already_configured": "This Cinema installation is already connected.",
+      "single_instance_allowed": "Cinema is already connected.",
+      "wrong_instance": "This address leads to another Cinema installation.",
+      "reauth_successful": "The token has been replaced.",
+      "reconfigure_successful": "The connection has been changed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Panel",
+        "data": {
+          "sidebar": "Show in the sidebar",
+          "admin_only": "Administrators only"
+        },
+        "data_description": {
+          "sidebar": "The panel stays available at /cinema when hidden.",
+          "admin_only": "When off, every Home Assistant user can approve titles and start improvements."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "actions": {
+        "name": "To do",
+        "unit_of_measurement": "items"
+      },
+      "proposals": {
+        "name": "Titles to approve",
+        "unit_of_measurement": "titles"
+      },
+      "improvements": {
+        "name": "Possible improvements",
+        "unit_of_measurement": "improvements"
+      },
+      "damaged": {
+        "name": "Damaged media",
+        "unit_of_measurement": "media"
+      },
+      "downloads": {
+        "name": "Downloads",
+        "unit_of_measurement": "downloads"
+      },
+      "downloads_active": {
+        "name": "Active downloads",
+        "unit_of_measurement": "downloads"
+      },
+      "downloads_blocked": {
+        "name": "Downloads to check",
+        "unit_of_measurement": "downloads"
+      },
+      "movies": {
+        "name": "Movies",
+        "unit_of_measurement": "movies"
+      },
+      "series": {
+        "name": "Series",
+        "unit_of_measurement": "series"
+      },
+      "files": {
+        "name": "Analyzed files",
+        "unit_of_measurement": "files"
+      },
+      "files_4k": {
+        "name": "4K files",
+        "unit_of_measurement": "files"
+      },
+      "last_audit": {
+        "name": "Last analysis"
+      },
+      "disk": {
+        "name": "Disk usage {disk}"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Needs attention"
+      },
+      "service": {
+        "name": "{service} connection"
+      }
+    },
+    "button": {
+      "audit": {
+        "name": "Analyze library"
+      }
+    },
+    "switch": {
+      "auto_tracks": {
+        "name": "Fix tracks automatically"
+      },
+      "auto_subtitles": {
+        "name": "Complete subtitles automatically"
+      },
+      "auto_searches": {
+        "name": "Search better versions automatically"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Cinema refused the token."
+    },
+    "unreachable": {
+      "message": "Cinema cannot be read: {error}"
+    },
+    "unsupported_version": {
+      "message": "Cinema {version} does not match this integration. Update both."
+    },
+    "action_failed": {
+      "message": "Cinema refused the action: {error}"
+    },
+    "not_loaded": {
+      "message": "Cinema is not connected."
+    },
+    "unknown_proposal": {
+      "message": "No title with number {id} is waiting for approval."
+    }
+  },
+  "issues": {
+    "dead_entities": {
+      "title": "Old Cinema entities remain",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Remove the old entities",
+            "description": "Nothing provides these entities any more. They come from the first Cinema dashboard and can be removed:\n\n{entities}"
+          }
+        }
+      }
+    },
+    "legacy_package": {
+      "title": "The old Cinema YAML package is still installed",
+      "description": "This integration replaces the dashboard and the package `packages/cinema_selection.yaml`. Follow the migration steps in the integration's documentation, then restart Home Assistant. Notifications keep working."
+    },
+    "audit_late": {
+      "title": "The library analysis is out of date",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Analyze the library",
+            "description": "{message}\n\nCinema reads new and changed files. Nothing is modified, but it can take a long time."
+          }
+        },
+        "abort": {
+          "not_loaded": "Cinema is not connected."
+        }
+      }
+    },
+    "list_failed": {
+      "title": "A Cinema list cannot be refreshed",
+      "description": "Lists concerned: {lists}. Open Cinema, Discover, Lists to see the reason."
+    }
+  },
+  "selector": {
+    "decision": {
+      "options": {
+        "adults": "Accept for adults",
+        "children": "Accept for children",
+        "refuse": "Refuse",
+        "postpone": "Decide later"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Movie",
+        "series": "Series"
+      }
+    },
+    "audience": {
+      "options": {
+        "everyone": "Everyone",
+        "children": "Children",
+        "adults": "Adults"
+      }
+    }
+  },
+  "services": {
+    "get_proposals": {
+      "name": "Get titles to approve",
+      "description": "Returns the titles waiting for a decision."
+    },
+    "decide_proposal": {
+      "name": "Decide on a title",
+      "description": "Accepts, refuses or postpones a title waiting for approval.",
+      "fields": {
+        "proposal_id": {
+          "name": "Number",
+          "description": "Number given by the action that lists the titles."
+        },
+        "decision": {
+          "name": "Decision",
+          "description": "What to do with the title."
+        }
+      }
+    },
+    "add_title": {
+      "name": "Add a title",
+      "description": "Adds a movie or series that waits for approval. Nothing is downloaded before.",
+      "fields": {
+        "media_type": {
+          "name": "Type",
+          "description": "Movie or series."
+        },
+        "tmdb_id": {
+          "name": "TMDB number",
+          "description": "Number in the address of the title on themoviedb.org."
+        },
+        "audience": {
+          "name": "Audience",
+          "description": "Library intended before approval."
+        }
+      }
+    },
+    "refresh_list": {
+      "name": "Refresh a list",
+      "description": "Refreshes an automatic list now.",
+      "fields": {
+        "list_id": {
+          "name": "List number",
+          "description": "Number shown by `cinema listes etat`."
+        }
+      }
+    }
+  }
+}

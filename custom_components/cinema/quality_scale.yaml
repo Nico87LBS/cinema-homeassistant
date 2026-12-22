@@ -1,0 +1,77 @@
+# Autoévaluation selon l'échelle de qualité de Home Assistant.
+# Le label officiel est réservé aux intégrations du cœur ; ces règles sont suivies à titre volontaire.
+rules:
+  # Bronze
+  action-setup: done
+  appropriate-polling: done
+  brands: done
+  common-modules: done
+  config-flow: done
+  config-flow-test-coverage: done
+  dependency-transparency:
+    status: done
+    comment: Aucune dépendance externe.
+  docs-actions: done
+  docs-conditions:
+    status: exempt
+    comment: L'intégration ne fournit pas de condition.
+  docs-high-level-description: done
+  docs-installation-instructions: done
+  docs-removal-instructions: done
+  docs-triggers:
+    status: exempt
+    comment: L'intégration ne fournit pas de déclencheur.
+  entity-event-setup: done
+  entity-unique-id: done
+  has-entity-name: done
+  runtime-data: done
+  test-before-configure: done
+  test-before-setup: done
+  unique-config-entry: done
+  # Silver
+  action-exceptions: done
+  config-entry-unloading: done
+  docs-configuration-parameters: done
+  docs-installation-parameters: done
+  entity-unavailable: done
+  integration-owner: done
+  log-when-unavailable: done
+  parallel-updates: done
+  reauthentication-flow: done
+  test-coverage: done
+  # Gold
+  devices: done
+  diagnostics: done
+  discovery:
+    status: exempt
+    comment: "Cinema est un service sans annonce sur le réseau ; son adresse est saisie une fois."
+  discovery-update-info:
+    status: exempt
+    comment: Pas de découverte réseau.
+  docs-data-update: done
+  docs-examples: done
+  docs-known-limitations: done
+  docs-supported-devices: done
+  docs-supported-functions: done
+  docs-troubleshooting: done
+  docs-use-cases: done
+  dynamic-devices:
+    status: exempt
+    comment: Un seul appareil, le service Cinema. Ses entités de disques et de services apparaissent seules.
+  entity-category: done
+  entity-device-class: done
+  entity-disabled-by-default: done
+  entity-translations: done
+  exception-translations: done
+  icon-translations: done
+  reconfiguration-flow: done
+  repair-issues: done
+  stale-devices:
+    status: exempt
+    comment: Un seul appareil, qui vit autant que l'entrée de configuration.
+  # Platinum
+  async-dependency:
+    status: done
+    comment: Client asynchrone inclus, sans bibliothèque externe.
+  inject-websession: done
+  strict-typing: done

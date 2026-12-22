@@ -1,0 +1,79 @@
+{
+  "entity": {
+    "sensor": {
+      "actions": {
+        "default": "mdi:format-list-checks"
+      },
+      "proposals": {
+        "default": "mdi:movie-plus"
+      },
+      "improvements": {
+        "default": "mdi:arrow-up-bold-circle-outline"
+      },
+      "damaged": {
+        "default": "mdi:movie-off",
+        "range": {
+          "0": "mdi:movie-check",
+          "1": "mdi:movie-off"
+        }
+      },
+      "downloads": {
+        "default": "mdi:download"
+      },
+      "downloads_active": {
+        "default": "mdi:progress-download"
+      },
+      "downloads_blocked": {
+        "default": "mdi:download-off"
+      },
+      "movies": {
+        "default": "mdi:movie-open"
+      },
+      "series": {
+        "default": "mdi:television-classic"
+      },
+      "files": {
+        "default": "mdi:file-video"
+      },
+      "files_4k": {
+        "default": "mdi:video-4k-box"
+      },
+      "last_audit": {
+        "default": "mdi:movie-search"
+      },
+      "disk": {
+        "default": "mdi:harddisk"
+      }
+    },
+    "button": {
+      "audit": {
+        "default": "mdi:movie-search"
+      }
+    },
+    "switch": {
+      "auto_tracks": {
+        "default": "mdi:waveform"
+      },
+      "auto_subtitles": {
+        "default": "mdi:subtitles"
+      },
+      "auto_searches": {
+        "default": "mdi:movie-star"
+      }
+    }
+  },
+  "services": {
+    "get_proposals": {
+      "service": "mdi:format-list-bulleted"
+    },
+    "decide_proposal": {
+      "service": "mdi:check-decagram"
+    },
+    "add_title": {
+      "service": "mdi:movie-plus"
+    },
+    "refresh_list": {
+      "service": "mdi:refresh"
+    }
+  }
+}

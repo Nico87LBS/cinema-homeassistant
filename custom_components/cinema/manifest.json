@@ -1,0 +1,25 @@
+{
+  "domain": "cinema",
+  "name": "Cinema",
+  "codeowners": [
+    "@Nico87LBS"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http",
+    "panel_custom",
+    "repairs",
+    "websocket_api"
+  ],
+  "documentation": "https://gitlab.lebosse.me/nico87lbs/cinema-homeassistant",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://gitlab.lebosse.me/nico87lbs/cinema-homeassistant/-/issues",
+  "loggers": [
+    "custom_components.cinema"
+  ],
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "2.0.0"
+}

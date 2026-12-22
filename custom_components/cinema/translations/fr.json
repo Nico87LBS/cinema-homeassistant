@@ -1,0 +1,274 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Relier Cinema",
+        "description": "Sur le serveur de Cinema, créez le jeton avec `cinema api jeton --apply`, puis relancez le service avec `cinema notifications restart`.",
+        "data": {
+          "url": "Adresse",
+          "token": "Jeton"
+        },
+        "data_description": {
+          "url": "Adresse et port du service Cinema, par exemple http://192.168.1.10:8790.",
+          "token": "Affiché une seule fois par `cinema api jeton --apply`."
+        }
+      },
+      "reconfigure": {
+        "title": "Modifier la connexion",
+        "description": "Indiquez la nouvelle adresse de la même installation de Cinema, et son jeton.",
+        "data": {
+          "url": "Adresse",
+          "token": "Jeton"
+        },
+        "data_description": {
+          "url": "Adresse et port du service Cinema.",
+          "token": "Affiché une seule fois par `cinema api jeton --apply`."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nouveau jeton nécessaire",
+        "description": "Cinema a refusé le jeton enregistré. Créez-en un nouveau avec `cinema --oui api jeton --apply`.",
+        "data": {
+          "token": "Jeton"
+        },
+        "data_description": {
+          "token": "Affiché une seule fois à sa création."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Cinema est injoignable à cette adresse.",
+      "invalid_auth": "Cinema a refusé ce jeton.",
+      "invalid_url": "Indiquez une adresse comme http://192.168.1.10:8790.",
+      "api_disabled": "Le service répond, mais son API est désactivée. Lancez `cinema api jeton --apply`, puis relancez le service.",
+      "unsupported_version": "Cette version de Cinema ne correspond pas à cette intégration. Mettez les deux à jour.",
+      "unknown": "Réponse inattendue de Cinema. Consultez le journal."
+    },
+    "abort": {
+      "already_configured": "Cette installation de Cinema est déjà reliée.",
+      "single_instance_allowed": "Cinema est déjà relié.",
+      "wrong_instance": "Cette adresse mène à une autre installation de Cinema.",
+      "reauth_successful": "Le jeton est remplacé.",
+      "reconfigure_successful": "La connexion est modifiée."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Panneau",
+        "data": {
+          "sidebar": "Afficher dans la barre latérale",
+          "admin_only": "Réservé aux administrateurs"
+        },
+        "data_description": {
+          "sidebar": "Masqué, le panneau reste accessible à l'adresse /cinema.",
+          "admin_only": "Désactivé, tout utilisateur de Home Assistant peut valider des titres et lancer des améliorations."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "actions": {
+        "name": "À faire",
+        "unit_of_measurement": "points"
+      },
+      "proposals": {
+        "name": "Nouveautés à valider",
+        "unit_of_measurement": "titres"
+      },
+      "improvements": {
+        "name": "Améliorations possibles",
+        "unit_of_measurement": "améliorations"
+      },
+      "damaged": {
+        "name": "Médias abîmés",
+        "unit_of_measurement": "médias"
+      },
+      "downloads": {
+        "name": "Téléchargements",
+        "unit_of_measurement": "téléchargements"
+      },
+      "downloads_active": {
+        "name": "Téléchargements actifs",
+        "unit_of_measurement": "téléchargements"
+      },
+      "downloads_blocked": {
+        "name": "Téléchargements à vérifier",
+        "unit_of_measurement": "téléchargements"
+      },
+      "movies": {
+        "name": "Films",
+        "unit_of_measurement": "films"
+      },
+      "series": {
+        "name": "Séries",
+        "unit_of_measurement": "séries"
+      },
+      "files": {
+        "name": "Fichiers analysés",
+        "unit_of_measurement": "fichiers"
+      },
+      "files_4k": {
+        "name": "Fichiers 4K",
+        "unit_of_measurement": "fichiers"
+      },
+      "last_audit": {
+        "name": "Dernière analyse"
+      },
+      "disk": {
+        "name": "Occupation {disk}"
+      }
+    },
+    "binary_sensor": {
+      "problem": {
+        "name": "Attention requise"
+      },
+      "service": {
+        "name": "Connexion {service}"
+      }
+    },
+    "button": {
+      "audit": {
+        "name": "Analyser la médiathèque"
+      }
+    },
+    "switch": {
+      "auto_tracks": {
+        "name": "Corriger les pistes automatiquement"
+      },
+      "auto_subtitles": {
+        "name": "Compléter les sous-titres automatiquement"
+      },
+      "auto_searches": {
+        "name": "Chercher de meilleures versions automatiquement"
+      }
+    }
+  },
+  "exceptions": {
+    "auth_failed": {
+      "message": "Cinema a refusé le jeton."
+    },
+    "unreachable": {
+      "message": "Lecture de Cinema impossible : {error}"
+    },
+    "unsupported_version": {
+      "message": "Cinema {version} ne correspond pas à cette intégration. Mettez les deux à jour."
+    },
+    "action_failed": {
+      "message": "Cinema a refusé l'action : {error}"
+    },
+    "not_loaded": {
+      "message": "Cinema n'est pas relié."
+    },
+    "unknown_proposal": {
+      "message": "Aucune nouveauté à valider ne porte le numéro {id}."
+    }
+  },
+  "issues": {
+    "dead_entities": {
+      "title": "D'anciennes entités de Cinema subsistent",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Retirer les anciennes entités",
+            "description": "Plus rien ne fournit ces entités. Elles viennent du premier tableau de bord de Cinema et peuvent être retirées :\n\n{entities}"
+          }
+        }
+      }
+    },
+    "legacy_package": {
+      "title": "L'ancien paquet YAML de Cinema est encore installé",
+      "description": "Cette intégration remplace le tableau de bord et le paquet `packages/cinema_selection.yaml`. Suivez l'étape de migration de la documentation, puis redémarrez Home Assistant. Les notifications continuent de fonctionner."
+    },
+    "audit_late": {
+      "title": "L'analyse de la médiathèque est périmée",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Analyser la médiathèque",
+            "description": "{message}\n\nCinema relit les fichiers nouveaux ou modifiés. Rien n'est changé, mais cela peut durer."
+          }
+        },
+        "abort": {
+          "not_loaded": "Cinema n'est pas relié."
+        }
+      }
+    },
+    "list_failed": {
+      "title": "Une liste de Cinema ne s'actualise plus",
+      "description": "Listes concernées : {lists}. Ouvrez Cinema, Découvrir, Listes pour voir la raison."
+    }
+  },
+  "selector": {
+    "decision": {
+      "options": {
+        "adults": "Accepter pour les adultes",
+        "children": "Accepter pour les enfants",
+        "refuse": "Refuser",
+        "postpone": "Décider plus tard"
+      }
+    },
+    "media_type": {
+      "options": {
+        "movie": "Film",
+        "series": "Série"
+      }
+    },
+    "audience": {
+      "options": {
+        "everyone": "Tous",
+        "children": "Enfants",
+        "adults": "Adultes"
+      }
+    }
+  },
+  "services": {
+    "get_proposals": {
+      "name": "Lire les nouveautés à valider",
+      "description": "Renvoie les titres qui attendent une décision."
+    },
+    "decide_proposal": {
+      "name": "Décider d'une nouveauté",
+      "description": "Accepte, refuse ou reporte un titre à valider.",
+      "fields": {
+        "proposal_id": {
+          "name": "Numéro",
+          "description": "Numéro donné par l'action qui liste les nouveautés."
+        },
+        "decision": {
+          "name": "Décision",
+          "description": "Ce qu'il faut faire du titre."
+        }
+      }
+    },
+    "add_title": {
+      "name": "Ajouter un titre",
+      "description": "Ajoute un film ou une série à valider. Rien n'est téléchargé avant.",
+      "fields": {
+        "media_type": {
+          "name": "Type",
+          "description": "Film ou série."
+        },
+        "tmdb_id": {
+          "name": "Numéro TMDB",
+          "description": "Numéro présent dans l'adresse du titre sur themoviedb.org."
+        },
+        "audience": {
+          "name": "Public",
+          "description": "Médiathèque visée avant validation."
+        }
+      }
+    },
+    "refresh_list": {
+      "name": "Actualiser une liste",
+      "description": "Actualise maintenant une liste automatique.",
+      "fields": {
+        "list_id": {
+          "name": "Numéro de la liste",
+          "description": "Numéro affiché par `cinema listes etat`."
+        }
+      }
+    }
+  }
+}

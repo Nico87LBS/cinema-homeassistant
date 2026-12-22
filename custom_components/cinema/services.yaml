@@ -1,0 +1,48 @@
+get_proposals:
+decide_proposal:
+  fields:
+    proposal_id:
+      required: true
+      example: 42
+      selector:
+        number:
+          min: 1
+          mode: box
+    decision:
+      required: true
+      example: adults
+      selector:
+        select:
+          translation_key: decision
+          options: [adults, children, refuse, postpone]
+add_title:
+  fields:
+    media_type:
+      required: true
+      example: movie
+      selector:
+        select:
+          translation_key: media_type
+          options: [movie, series]
+    tmdb_id:
+      required: true
+      example: 550
+      selector:
+        number:
+          min: 1
+          mode: box
+    audience:
+      default: everyone
+      selector:
+        select:
+          translation_key: audience
+          options: [everyone, children, adults]
+refresh_list:
+  fields:
+    list_id:
+      required: true
+      example: 1
+      selector:
+        number:
+          min: 1
+          mode: box
