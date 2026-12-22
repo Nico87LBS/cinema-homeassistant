@@ -168,6 +168,7 @@ redémarrez son service.
 
 ```bash
 python3.14 -m venv .venv && .venv/bin/pip install -r requirements-test.txt
+.venv/bin/pip install -r requirements-test.txt -c "$(.venv/bin/python scripts/contraintes.py)"
 .venv/bin/ruff check . && .venv/bin/ruff format --check . && .venv/bin/mypy && .venv/bin/pytest -n 4 --cov
 python scripts/synchroniser_interface.py ../cinema --verifier
 ```
