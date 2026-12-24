@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## [2.1.0] - 2026-12-24
+
+Demande Cinema 2.1 : mettez d'abord Cinema à jour (`cinema update --apply`).
+
+- Découvrir : filtres libres, transformables en liste actualisée automatiquement.
+- Listes : téléchargement automatique au choix, autorisation des ajouts et limite quotidienne.
+- La confirmation d'une amélioration lancée depuis une fiche ne se referme plus toute seule.
+
 ## [2.0.0] - 2026-12-22
 
 Première version. Demande Cinema 2.0 et Home Assistant 2026.12 ou plus récent.

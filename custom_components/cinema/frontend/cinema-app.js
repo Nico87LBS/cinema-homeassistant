@@ -86,10 +86,12 @@ const GRAVES = new Set(["critique", "incomplet"]);
 const A_REVOIR = new Set(["non_conforme", "decision", "ameliorable", "a_analyser"]);
 const RESOLUTIONS = [["2160p", "4K"], ["1080p", "1080p"], ["720p", "720p"], ["SD", "SD"], ["inconnue", "Inconnue"]];
 const RUBRIQUES = [["recommandations", "Pour vous"], ["tendances", "Tendances"], ["au_cinema", "Au cinéma"],
-  ["a_venir", "Prochaines sorties"], ["populaires", "Populaires"], ["mieux_notes", "Mieux notés"], ["sagas", "Sagas"]];
+  ["a_venir", "Prochaines sorties"], ["populaires", "Populaires"], ["mieux_notes", "Mieux notés"], ["sagas", "Sagas"], ["regles", "Filtrer"]];
+const REGLES = { genres: [], genres_exclus: [], note_min: 7, votes_min: 200, langues: [], annee_min: 0, annee_max: 0,
+  sortie_max_jours: 0, public: "tous", plateformes: [], tri: "popularite" };
+const SORTIES = [[0, "Toutes les dates"], [30, "Depuis un mois"], [90, "Depuis trois mois"], [365, "Depuis un an"]];
 const LISTE_NEUVE = { nom: "", source: "regles", app: "radarr", mode: "suivre", actif: true, frequence_heures: 24,
-  plafond: 5, taille: 40, reference: "", regles: { genres: [], genres_exclus: [], note_min: 7, votes_min: 200,
-    langues: [], annee_min: 0, annee_max: 0, public: "tous", plateformes: [], tri: "popularite" } };
+  plafond: 5, taille: 40, reference: "", regles: REGLES };
 const REFERENCES = {
   liste_tmdb: "Adresse ou numéro de la liste TMDB",
   saga: "Adresse ou numéro de la saga TMDB",
@@ -339,12 +341,13 @@ class CinemaApp extends HTMLElement {
     this.demandes = {};
     this.resume = null;
     this.genres = {};
+    this.plateformes = {};
     this.coches = new Map();
     this.suivies = new Set();
     this.filtres = {
       mediatheque: { q: "", app: "", situation: "", resolution: "", tri: "titre", page: 1 },
       ameliorer: { palier: "", app: "", page: 1 },
-      decouvrir: { app: "radarr", rubrique: "recommandations", q: "" },
+      decouvrir: { app: "radarr", rubrique: "recommandations", q: "", regles: structuredClone(REGLES), absents: true },
       propositions: { etat: "en_attente_validation", page: 1 },
       telechargements: { vue: "file" },
     };
@@ -396,6 +399,7 @@ class CinemaApp extends HTMLElement {
     // Affiche introuvable : le titre de secours, dessous, reste visible.
     racine.addEventListener("error", (e) => { if (e.target.tagName === "IMG") e.target.remove(); }, true);
     this.dialogue.addEventListener("close", () => {
+      if (this.dialogue.open) return; // rouverte entre-temps : l'événement arrive après coup
       this.dialogue.innerHTML = "";
       this.fiche = null;
       this.brouillon = null;
@@ -423,6 +427,10 @@ class CinemaApp extends HTMLElement {
       case "systeme": return "/maintenance";
       case "decouvrir":
         if (f.q) return `/decouverte/recherche${q({ app: f.app, q: f.q })}`;
+        if (f.rubrique === "regles") {
+          const regles = Object.fromEntries(Object.entries(f.regles).map(([k, v]) => [k, Array.isArray(v) ? v.join(",") : v || ""]));
+          return `/decouverte/explorer${q({ app: f.app, ...regles, absents: f.absents ? 1 : "", nombre: 60 })}`;
+        }
         return f.rubrique === "sagas" ? "/decouverte/sagas" : `/decouverte/${f.rubrique}${q({ app: f.app, nombre: 60 })}`;
       default: return null;
     }
@@ -537,13 +545,17 @@ class CinemaApp extends HTMLElement {
     }
     this.dessinerNav();
     this.charger();
-    if (["decouvrir", "listes"].includes(this.page)) this.chargerGenres(this.filtres.decouvrir.app);
+    if (["decouvrir", "listes"].includes(this.page)) this.chargerChoix(this.filtres.decouvrir.app);
   }
 
-  async chargerGenres(app) {
-    if (this.genres[app]) return this.genres[app];
-    try { this.genres[app] = await this.appeler("GET", `/decouverte/genres?app=${app}`); } catch { return null; }
-    return this.genres[app];
+  /* Genres et plateformes proposés par les filtres ; sans plateforme connue, le champ n'est pas affiché. */
+  async chargerChoix(app) {
+    const lire = async (cache, chemin) => {
+      if (cache[app]) return;
+      try { cache[app] = await this.appeler("GET", `${chemin}?app=${app}`); } catch { /* réessayé à la prochaine ouverture */ }
+    };
+    await Promise.all([lire(this.genres, "/decouverte/genres"), lire(this.plateformes, "/decouverte/plateformes")]);
+    if (this.page === "decouvrir" && this.filtres.decouvrir.rubrique === "regles") this.dessiner();
   }
 
   // Événements --------------------
@@ -560,7 +572,9 @@ class CinemaApp extends HTMLElement {
       case "quitter": this._hote.quitter?.(); break;
       case "recharger": this.actualiser(); this.charger(); break;
       case "filtre": f[b.dataset.champ] = f[b.dataset.champ] === v && b.dataset.bascule ? "" : v; if ("page" in f) f.page = 1;
-        if (this.page === "decouvrir") { f.q = ""; if (b.dataset.champ === "app" && f.rubrique === "sagas") f.rubrique = "tendances"; }
+        if (this.page === "decouvrir") { f.q = ""; if (b.dataset.champ === "app" && f.rubrique === "sagas") f.rubrique = "tendances";
+          if (b.dataset.champ === "app") Object.assign(f.regles, { genres: [], genres_exclus: [], plateformes: [] });
+          this.chargerChoix(f.app); }
         this.coches.clear(); this.charger(); break;
       case "feuille": f.page = Number(v); this.charger(); this.zone.focus(); this.ownerDocument.defaultView.scrollTo(0, 0); break;
       case "effacer": Object.assign(f, { q: "", app: "", situation: "", resolution: "", page: 1 }); this.charger(); break;
@@ -587,7 +601,9 @@ class CinemaApp extends HTMLElement {
         this.charger("listes", { silencieux: true });
       } break;
       case "liste-supprimer": this.supprimerListe(b, v); break;
-      case "genre": b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); break;
+      case "genres": case "genres_exclus": case "plateformes": this.basculer(b); break;
+      case "liste-filtres": this.listeDepuisFiltres(); break;
+      case "ajouts": this.reglerAjouts(b); break;
       case "apercu": this.apercu(b); break;
       case "oui": { const r = this._reponse; this._reponse = null; this.dialogue.close(); r?.(true); break; }
       default:
@@ -608,7 +624,9 @@ class CinemaApp extends HTMLElement {
 
   changement(e) {
     const { champ, coche } = e.target.dataset;
-    if (coche) {
+    const filtres = e.target.closest('[data-f="filtres"]');
+    if (filtres) this.lireFiltres(filtres);
+    else if (coche) {
       if (e.target.checked) this.coches.set(coche, { ...e.target.dataset }); else this.coches.delete(coche);
       this.dessiner();
     } else if (champ === "source") {
@@ -617,8 +635,8 @@ class CinemaApp extends HTMLElement {
       this.dialogue.querySelector('[data-champ="source"]').focus();
     } else if (champ === "app-liste") {
       this.lireListe();
-      this.brouillon.regles.genres = [];
-      this.chargerGenres(this.brouillon.app).then(() => this.dessinerListe());
+      Object.assign(this.brouillon.regles, { genres: [], genres_exclus: [], plateformes: [] });
+      this.chargerChoix(this.brouillon.app).then(() => this.dessinerListe());
     } else if (champ && champ !== "q" && this.filtres[this.page]) {
       const f = this.filtres[this.page];
       f[champ] = e.target.value;
@@ -627,10 +645,86 @@ class CinemaApp extends HTMLElement {
     }
   }
 
-  envoi(formulaire) { if (formulaire.dataset.f === "liste") this.enregistrerListe(formulaire); }
+  envoi(formulaire) {
+    if (formulaire.dataset.f === "liste") this.enregistrerListe(formulaire);
+    else if (formulaire.dataset.f === "filtres") { this.lireFiltres(formulaire); this.charger(); }
+    else if (formulaire.dataset.f === "limite") this.reglerLimite(formulaire);
+  }
+
+  // Filtres --------------------
+  /* Un genre ne peut pas être demandé et exclu à la fois : le dernier choix l'emporte. */
+  basculer(b) {
+    const actif = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", String(actif));
+    const form = b.closest("form");
+    const oppose = { genres: "genres_exclus", genres_exclus: "genres" }[b.dataset.a];
+    if (actif && oppose) form.querySelector(`[data-a="${oppose}"][data-v="${b.dataset.v}"]`)?.setAttribute("aria-pressed", "false");
+    if (form.dataset.f === "filtres") this.lireFiltres(form);
+  }
+
+  lireRegles(form, regles) {
+    const champs = Object.fromEntries(new FormData(form));
+    for (const nom of ["note_min", "votes_min", "annee_min", "annee_max", "sortie_max_jours"]) regles[nom] = Number(champs[nom] || 0);
+    regles.public = champs.public || "tous";
+    regles.langues = (champs.langues || "").split(/[\s,;]+/).filter(Boolean).map((x) => x.toLowerCase());
+    if (champs.tri) regles.tri = champs.tri;
+    for (const nom of ["genres", "genres_exclus", "plateformes"]) {
+      const puces = [...form.querySelectorAll(`[data-a="${nom}"]`)];
+      if (puces.length) regles[nom] = puces.filter((x) => x.getAttribute("aria-pressed") === "true").map((x) => Number(x.dataset.v));
+    }
+  }
+
+  lireFiltres(form) {
+    const f = this.filtres.decouvrir;
+    this.lireRegles(form, f.regles);
+    f.absents = form.elements.absents.checked;
+  }
+
+  champsRegles(r, app, avecTri) {
+    const nombreChamp = (nom, texte, min, max, pas = 1) => h`<label>${texte}<input class="champ" type="number" name="${nom}" data-regle="${nom}"
+      value="${r[nom] || ""}" min="${min}" max="${max}" step="${pas}"></label>`;
+    const puces = (nom, valeurs) => h`<div class="puces">${valeurs.map((x) => h`<button type="button" class="puce" data-a="${nom}" data-v="${x.id}"
+      aria-pressed="${String(r[nom].includes(x.id))}">${x.nom}</button>`)}</div>`;
+    const genres = this.genres[app]?.genres || [];
+    const plateformes = (this.plateformes[app]?.plateformes || []).filter((x, i) => i < 14 || x.suivie || r.plateformes.includes(x.id));
+    const sorties = SORTIES.some(([v]) => v === r.sortie_max_jours) ? SORTIES : [...SORTIES, [r.sortie_max_jours, `Depuis ${n(r.sortie_max_jours)} jours`]];
+    return h`<fieldset class="large"><legend>Genres <span class="discret">(aucun : tous)</span></legend>${puces("genres", genres)}</fieldset>
+      <details class="large" ${r.genres_exclus.length ? new Sur("open") : ""}><summary>Exclure des genres</summary>${puces("genres_exclus", genres)}</details>
+      ${plateformes.length ? h`<details class="large" ${r.plateformes.length ? new Sur("open") : ""}><summary>Disponible sur une plateforme</summary>${puces("plateformes", plateformes)}</details>` : ""}
+      ${nombreChamp("note_min", "Note minimale (sur 10)", 0, 10, 0.1)}${nombreChamp("votes_min", "Votes au moins", 0, 100000)}
+      ${nombreChamp("annee_min", "À partir de l'année", 1870, 2100)}${nombreChamp("annee_max", "Jusqu'à l'année", 1870, 2100)}
+      <label>Sortie<select class="champ" name="sortie_max_jours" data-regle="sortie">${this.options(sorties, r.sortie_max_jours)}</select></label>
+      <label>Public<select class="champ" name="public" data-regle="public">${this.options([["tous", "Tous"], ["enfants", "Enfants et famille"], ["adultes", "Adultes"]], r.public)}</select></label>
+      <label>Langues originales<input class="champ" name="langues" data-regle="langues" value="${r.langues.join(", ")}" placeholder="fr, en (vide : toutes)"></label>
+      ${avecTri ? h`<label>Trier par<select class="champ" name="tri" data-regle="tri">${this.options(Object.entries(TRIS), r.tri)}</select></label>` : ""}`;
+  }
+
+  async listeDepuisFiltres() {
+    const f = this.filtres.decouvrir;
+    this.brouillon = { ...structuredClone(LISTE_NEUVE), app: f.app, regles: structuredClone(f.regles) };
+    await this.chargerChoix(f.app);
+    this.dessinerListe();
+  }
+
+  // Ajouts automatiques --------------------
+  async reglerAjouts(b) {
+    const actif = b.dataset.v === "1";
+    if (actif && !(await this.confirmer("Autoriser les ajouts ?",
+      "Vous pourrez ajouter des titres à Radarr et Sonarr, et vos listes le feront selon leur réglage.", "Autoriser"))) return;
+    if (await this.agir(null, "POST", "/decouverte/reglages", { actif })) this.charger(this.page, { silencieux: true });
+  }
+
+  async reglerLimite(formulaire) {
+    const recu = await this.agir(formulaire.querySelector("button"), "POST", "/decouverte/reglages",
+      { ajouts_jour: Number(formulaire.elements.ajouts_jour.value || 0) });
+    if (!recu) return;
+    this.annoncer("Limite quotidienne enregistrée", "ok");
+    this.charger("listes", { silencieux: true });
+  }
 
   confirmer(titre, texte, oui, danger = false) {
-    this.dialogue.close();
+    this.fiche = null;
+    this._reponse?.(false);
     return new Promise((reponse) => {
       this.ouvrir(h`<div class="dialogue"><h2 id="titre-dialogue">${titre}</h2><p style="margin:10px 0 20px">${texte}</p>
         <div class="rangee" style="justify-content:flex-end"><button class="bouton" data-a="fermer">Annuler</button>
@@ -735,7 +829,8 @@ class CinemaApp extends HTMLElement {
   async editerListe(id) {
     const existante = id ? this.donnees.listes?.listes.find((x) => x.id === id) : null;
     this.brouillon = structuredClone(existante || LISTE_NEUVE);
-    await this.chargerGenres(this.brouillon.app);
+    this.brouillon.regles = { ...structuredClone(REGLES), ...this.brouillon.regles };
+    await this.chargerChoix(this.brouillon.app);
     this.dessinerListe();
   }
 
@@ -749,14 +844,7 @@ class CinemaApp extends HTMLElement {
       taille: entier(champs.taille) || 40 });
     if ("reference" in champs) l.reference = champs.reference;
     if (l.source === "saga") l.app = "radarr";
-    const genres = [...form.querySelectorAll('[data-a="genre"]')];
-    const plateformes = [...form.querySelectorAll('[name="plateforme"]:checked')];
-    Object.assign(l.regles, { note_min: entier(champs.note_min), votes_min: entier(champs.votes_min),
-      annee_min: entier(champs.annee_min), annee_max: entier(champs.annee_max), public: champs.public || "tous",
-      langues: (champs.langues || "").split(/[\s,;]+/).filter(Boolean).map((x) => x.toLowerCase()) });
-    if (champs.tri) l.regles.tri = champs.tri;
-    if (genres.length) l.regles.genres = genres.filter((x) => x.getAttribute("aria-pressed") === "true").map((x) => Number(x.dataset.v));
-    if (plateformes.length) l.regles.plateformes = plateformes.map((x) => Number(x.value));
+    this.lireRegles(form, l.regles);
     const { nom, source, app, mode, frequence_heures, plafond, taille, regles } = l;
     return { nom, source, app, mode, frequence_heures, plafond, taille, regles,
       reference: REFERENCES[source] ? l.reference || null : null };
@@ -774,12 +862,22 @@ class CinemaApp extends HTMLElement {
   async enregistrerListe(formulaire) {
     const corps = this.lireListe();
     const { id } = this.brouillon;
-    const b = formulaire.querySelector('[type="submit"]');
+    const { brouillon } = this;
+    const avant = this.donnees.listes?.listes.find((x) => x.id === id)?.mode;
+    let b = formulaire.querySelector('[type="submit"]');
+    if (corps.mode === "telecharger" && avant !== "telecharger") {
+      if (!(await this.confirmer("Télécharger automatiquement ?",
+        `Les titres de « ${corps.nom} » seront cherchés et téléchargés sans validation : ${corps.plafond} au plus par actualisation, dans la limite quotidienne.`,
+        "Autoriser"))) { this.brouillon = brouillon; this.dessinerListe(); return; }
+      this.brouillon = brouillon;
+      this.dessinerListe(); // rouvre le formulaire : rien n'est perdu si l'enregistrement échoue
+      b = this.dialogue.querySelector('[type="submit"]');
+    }
     const recu = await this.agir(b, id ? "PUT" : "POST", id ? `/listes/${id}` : "/listes", corps);
     if (!recu) return;
     this.dialogue.close();
     this.annoncer(`Liste « ${recu.nom} » enregistrée`, "ok");
-    this.charger("listes", { silencieux: true });
+    if (this.page === "listes") this.charger("listes", { silencieux: true }); else this.aller("listes");
   }
 
   async supprimerListe(b, id) {
@@ -826,7 +924,7 @@ class CinemaApp extends HTMLElement {
     const saisi = cle && actif.tagName === "INPUT" && actif.type === "search" ? actif.value : null;
     zone.innerHTML = texte;
     if (!cle) return;
-    const nouveau = [...zone.querySelectorAll("[data-a], [data-champ], [data-coche]")].find((x) =>
+    const nouveau = [...zone.querySelectorAll("[data-a], [data-champ], [data-coche], [data-regle]")].find((x) =>
       Object.keys(cle).every((k) => x.dataset[k] === cle[k]));
     if (!nouveau) return;
     nouveau.focus({ preventScroll: true });
@@ -1004,16 +1102,22 @@ class CinemaApp extends HTMLElement {
   vueDecouvrir() {
     const f = this.filtres.decouvrir;
     const rubriques = RUBRIQUES.filter(([k]) => k !== "sagas" || f.app === "radarr");
+    const filtrer = !f.q && f.rubrique === "regles";
     return h`${this.volets()}<div class="rangee" style="margin-bottom:14px">${this.choix("app", [["radarr", "Films"], ["sonarr", "Séries"]], f.app, "Type")}
       ${this.recherche(f.q, f.app === "radarr" ? "Chercher un film sur TMDB" : "Chercher une série sur TMDB")}</div>
       <div class="puces" style="margin-bottom:22px">${rubriques.map(([k, t]) => h`<button class="puce" data-a="filtre" data-champ="rubrique" data-v="${k}"
         aria-pressed="${String(!f.q && k === f.rubrique)}">${t}</button>`)}</div>
-      ${this.resume && !this.resume.decouverte.actif ? h`<div class="bandeau"><span class="t-info">${icone("info")}</span><div>Consultation seule.
-        Pour ajouter des titres, activer la découverte : <code>cinema config set decouverte.actif true</code></div></div>` : ""}
+      ${this.resume && !this.resume.decouverte.actif ? h`<div class="bandeau"><span class="t-info">${icone("info")}</span><div>Consultation seule : aucun titre ne peut être ajouté.</div>
+        ${this.resume.lecture_seule ? "" : h`<button class="bouton" data-a="ajouts" data-v="1">Autoriser les ajouts</button>`}</div>` : ""}
+      ${filtrer ? h`<form class="carte" data-f="filtres" style="margin-bottom:22px"><div class="formulaire" style="margin-top:0">${this.champsRegles(f.regles, f.app, true)}
+        <label class="large" style="display:flex;align-items:center;gap:8px"><input type="checkbox" name="absents" data-regle="absents" style="width:24px;height:24px"
+          ${f.absents ? new Sur("checked") : ""}>Masquer les titres déjà connus de la médiathèque</label></div>
+        <div class="rangee" style="justify-content:flex-end"><button type="button" class="bouton" data-a="liste-filtres">${icone("plus")}En faire une liste</button>
+          <button class="bouton fort" type="submit">Afficher</button></div></form>` : ""}
       ${this.etat("decouvrir", (d) => (d.sagas ? this.sagas(d.sagas) : d.titres.length
         ? h`<div class="affiches">${d.titres.map((t) => this.vignetteTitre(t))}</div>`
         : this.vide("Aucun titre", f.q ? `Aucun résultat pour « ${f.q} ».` : f.rubrique === "recommandations"
-          ? "Les recommandations apparaissent dès que la médiathèque contient des titres notés." : "Rien à proposer dans cette rubrique.")), this.squeletteAffiches())}
+          ? "Les recommandations apparaissent dès que la médiathèque contient des titres notés." : filtrer ? "Aucun titre ne correspond : élargir les filtres." : "Rien à proposer dans cette rubrique.")), this.squeletteAffiches())}
       <p class="petit discret" style="margin-top:28px">Données et affiches fournies par TMDB. Cinema utilise l'API de TMDB mais n'est ni approuvé ni certifié par TMDB.</p>`;
   }
 
@@ -1049,8 +1153,18 @@ class CinemaApp extends HTMLElement {
   }
 
   vueListes() {
-    return h`${this.volets()}${this.etat("listes", (d) => h`<div class="entete"><p class="discret">${d.etat.actif
-      ? `Ajouts automatiques aujourd'hui : ${n(d.etat.ajouts_aujourdhui)} sur ${n(d.etat.ajouts_jour)} au plus.` : "Les listes sont affichées, sans ajout : la découverte n'est pas activée."}</p>
+    const fixe = Boolean(this.resume?.lecture_seule);
+    return h`${this.volets()}${this.etat("listes", (d) => h`<section class="carte" style="margin-bottom:22px"><div class="palier"><div><h2>Ajouts automatiques</h2>
+        <p class="petit discret">${d.etat.actif ? `Aujourd'hui : ${n(d.etat.ajouts_aujourdhui)} sur ${n(d.etat.ajouts_jour)} au plus, toutes listes confondues.`
+          : "Les listes sont tenues à jour, mais rien n'est ajouté."}</p></div>
+        <button class="interrupteur" role="switch" aria-checked="${String(d.etat.actif)}" aria-label="Autoriser les ajouts" data-a="ajouts" data-v="${d.etat.actif ? 0 : 1}"
+          ${fixe ? new Sur("disabled") : ""}></button></div>
+      ${d.etat.actif && !fixe ? h`<form data-f="limite" class="rangee" style="margin-top:12px"><label class="rangee">Ajouts au plus par jour
+        <input class="champ" style="width:90px" type="number" name="ajouts_jour" data-regle="ajouts_jour" min="0" max="100" required value="${d.etat.ajouts_jour}"></label>
+        <button class="bouton" type="submit">Enregistrer</button></form>` : ""}
+      ${d.etat.selection_active ? h`<p class="petit discret" style="margin-top:12px">Téléchargements sans validation : ${n(d.etat.validations_auto_jour)} titres et ${n(d.etat.recherches_jour)} recherches au plus par jour.</p>`
+        : h`<p class="petit" style="margin-top:12px"><span class="t-attention">La sélection est inactive : rien ne sera téléchargé.</span> Pour l'activer : <code>cinema config set selection.actif true</code></p>`}</section>
+      <div class="entete"><p class="discret">${pluriel(d.listes.length, "liste", "listes")}, actualisées automatiquement</p>
       <button class="bouton fort" data-a="liste-neuve">${icone("plus")}Nouvelle liste</button></div>
       ${d.listes.length ? h`<div class="listes">${d.listes.map((l) => h`<article class="carte liste-carte">
         ${l.affiches.length ? h`<div class="eventail">${l.affiches.map((x) => this.image(x, ""))}</div>` : ""}
@@ -1075,17 +1189,11 @@ class CinemaApp extends HTMLElement {
       <label>Origine des titres<select class="champ" name="source" data-champ="source">${this.options(sources, l.source)}</select></label>
       <label>Type<select class="champ" name="app" data-champ="app-liste" ${l.source === "saga" ? new Sur("disabled") : ""}>${this.options([["radarr", "Films"], ["sonarr", "Séries"]], l.app)}</select></label>
       ${REFERENCES[l.source] ? h`<label class="large">${REFERENCES[l.source]}<input class="champ" name="reference" required value="${l.reference ?? ""}"></label>` : ""}
-      <fieldset class="large"><legend>Genres <span class="discret">(aucun : tous)</span></legend><div class="puces">${(g?.genres || []).map((x) => h`<button type="button" class="puce" data-a="genre" data-v="${x.id}"
-        aria-pressed="${String(l.regles.genres.includes(x.id))}">${x.nom}</button>`)}</div></fieldset>
-      ${nombreChamp("note_min", "Note minimale (sur 10)", l.regles.note_min, 0, 10, 0.1)}${nombreChamp("votes_min", "Votes au moins", l.regles.votes_min, 0, 100000)}
-      ${nombreChamp("annee_min", "À partir de l'année", l.regles.annee_min, 1870, 2100)}${nombreChamp("annee_max", "Jusqu'à l'année", l.regles.annee_max, 1870, 2100)}
-      <label>Public<select class="champ" name="public">${this.options([["tous", "Tous"], ["enfants", "Enfants et famille"], ["adultes", "Adultes"]], l.regles.public)}</select></label>
-      <label>Langues originales<input class="champ" name="langues" value="${l.regles.langues.join(", ")}" placeholder="fr, en (vide : toutes)"></label>
-      ${l.source === "regles" ? h`<label>Trier par<select class="champ" name="tri">${this.options(Object.entries(TRIS), l.regles.tri)}</select></label>` : ""}
+      ${this.champsRegles(l.regles, l.app, l.source === "regles")}
       ${nombreChamp("taille", "Titres gardés au plus", l.taille, 1, 200)}
-      <label>Titres absents<select class="champ" name="mode">${this.options([["suivre", "Afficher seulement"], ["proposer", "Ajouter à valider"]], l.mode)}</select></label>
+      <label>Titres absents<select class="champ" name="mode">${this.options([["suivre", "Afficher seulement"], ["proposer", "Ajouter à valider"], ["telecharger", "Télécharger automatiquement"]], l.mode)}</select></label>
       ${nombreChamp("plafond", "Ajouts au plus par actualisation", l.plafond, 1, 50)}${nombreChamp("frequence_heures", "Actualiser toutes les (heures)", l.frequence_heures, 6, 720)}</div>
-      <p class="petit discret">Un titre ajouté n'est jamais téléchargé avant votre validation.</p><div class="resultat-apercu" aria-live="polite" style="margin:14px 0"></div>
+      <p class="petit discret">Sauf en téléchargement automatique, un titre ajouté attend votre validation.</p><div class="resultat-apercu" aria-live="polite" style="margin:14px 0"></div>
       <div class="rangee" style="justify-content:flex-end"><button type="button" class="bouton" data-a="apercu">Aperçu</button><button class="bouton fort" type="submit">Enregistrer</button></div></form>`);
   }
 
