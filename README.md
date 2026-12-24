@@ -177,7 +177,8 @@ python scripts/synchroniser_interface.py ../cinema --verifier
 suit volontairement les règles de [l'échelle de qualité](custom_components/cinema/quality_scale.yaml) de Home Assistant ;
 le label officiel est réservé aux intégrations du cœur.
 
-Version : `manifest.json`, `CHANGELOG.md` et tag `vX.Y.Z` doivent concorder.
+Version : `manifest.json` et `CHANGELOG.md` doivent concorder. Après la fusion dans `main`, la CI crée le tag `vX.Y.Z` et
+la release ; le miroir GitHub publie ensuite celle que lit la Marketplace.
 
 ## Licence
 
